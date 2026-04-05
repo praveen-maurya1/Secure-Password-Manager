@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "../include/password.h"
+#include "../include/encryption.h"
 
 void addPassword()
 {
@@ -22,6 +23,8 @@ void addPassword()
 
     printf("Enter Password: ");
     scanf("%s",p.password);
+
+    encrypt(p.password);
 
     fwrite(&p,sizeof(p),1,fp);
 
@@ -46,6 +49,7 @@ void viewPasswords()
 
     while(fread(&p, sizeof(p), 1, fp))
     {
+        decrypt(p.password);
         printf("\nWebsite  : %s", p.website);
         printf("\nUsername : %s", p.username);
         printf("\nPassword : %s\n", p.password);
@@ -76,6 +80,7 @@ void searchPassword()
         if(strcmp(p.website, website) == 0)
         {
             printf("\nPassword Found\n");
+            decrypt(p.password);
             printf("Website  : %s\n", p.website);
             printf("Username : %s\n", p.username);
             printf("Password : %s\n", p.password);
@@ -95,5 +100,42 @@ void searchPassword()
 
 void deletePassword()
 {
-    printf("Delete Feature Coming...\n");
+    struct Password p;
+    char website[50];
+    int found = 0;
+
+    FILE *fp = fopen("data/passwords.dat", "rb");
+    FILE *temp = fopen("data/temp.dat", "wb");
+
+    if(fp == NULL)
+    {
+        printf("No passwords stored\n");
+        return;
+    }
+
+    printf("Enter website to delete: ");
+    scanf("%s", website);
+
+    while(fread(&p, sizeof(p), 1, fp))
+    {
+        if(strcmp(p.website, website) != 0)
+        {
+            fwrite(&p, sizeof(p), 1, temp);
+        }
+        else
+        {
+            found = 1;
+        }
+    }
+
+    fclose(fp);
+    fclose(temp);
+
+    remove("data/passwords.dat");
+    rename("data/temp.dat", "data/passwords.dat");
+
+    if(found)
+        printf("Password deleted successfully\n");
+    else
+        printf("Password not found\n");
 }
